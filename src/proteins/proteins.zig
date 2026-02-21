@@ -2,19 +2,19 @@ const Interval = @import("../interval.zig");
 
 const Self = @This();
 
-total: ?Interval,
+total: ?Interval = null,
 
-cystine: ?Interval,
-histidine: ?Interval,
-isoleucine: ?Interval,
-leucine: ?Interval,
-lysine: ?Interval,
-methionine: ?Interval,
-phenylalanine: ?Interval,
-threonine: ?Interval,
-tryptophan: ?Interval,
-tyrosine: ?Interval,
-valine: ?Interval,
+cystine: ?Interval = null,
+histidine: ?Interval = null,
+isoleucine: ?Interval = null,
+leucine: ?Interval = null,
+lysine: ?Interval = null,
+methionine: ?Interval = null,
+phenylalanine: ?Interval = null,
+threonine: ?Interval = null,
+tryptophan: ?Interval = null,
+tyrosine: ?Interval = null,
+valine: ?Interval = null,
 
 pub fn add(a: Self, b: Self) Self {
     return .{

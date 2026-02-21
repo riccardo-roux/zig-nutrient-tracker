@@ -5,19 +5,19 @@ const VitaminD = @import("d.zig");
 
 const Self = @This();
 
-a: VitaminA,
-b1: ?Interval,
-b2: ?Interval,
-b3: ?Interval,
-b5: ?Interval,
-b6: ?Interval,
-b7: ?Interval,
-folate: ?Interval,
-b12: ?Interval,
-c: ?Interval,
-d: VitaminD,
-e: ?Interval,
-k: ?Interval,
+a: VitaminA = .{},
+b1: ?Interval = null,
+b2: ?Interval = null,
+b3: ?Interval = null,
+b5: ?Interval = null,
+b6: ?Interval = null,
+b7: ?Interval = null,
+folate: ?Interval = null,
+b12: ?Interval = null,
+c: ?Interval = null,
+d: VitaminD = .{},
+e: ?Interval = null,
+k: ?Interval = null,
 
 pub fn add(a: Self, b: Self) Self {
     return .{

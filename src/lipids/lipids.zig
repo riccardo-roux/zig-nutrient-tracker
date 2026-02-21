@@ -3,14 +3,14 @@ const Omega3 = @import("omega3.zig");
 
 const Self = @This();
 
-cholesterol: ?Interval,
-total: ?Interval,
-saturated: ?Interval,
-monounsaturated: ?Interval,
-polyunsaturated: ?Interval,
-omega3: Omega3,
-omega6: ?Interval,
-trans: ?Interval,
+cholesterol: ?Interval = null,
+total: ?Interval = null,
+saturated: ?Interval = null,
+monounsaturated: ?Interval = null,
+polyunsaturated: ?Interval = null,
+omega3: Omega3 = .{},
+omega6: ?Interval = null,
+trans: ?Interval = null,
 
 pub fn add(a: Self, b: Self) Self {
     return .{

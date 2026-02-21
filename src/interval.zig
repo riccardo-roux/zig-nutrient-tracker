@@ -3,6 +3,16 @@ max: f64,
 
 const Self = @This();
 
+pub fn fromUnordered(a: f64, b: f64) Self {
+    if (a <= b) return .{ .min = a, .max = b };
+    return .{ .min = b, .max = a };
+}
+
+///The returned Interval goes from the lowest minimum to the highest maximum
+pub fn mergeLargest(a: Self, b: Self) Self {
+    return .{ .min = if (a.min <= b.min) a.min else b.min, .max = if (a.max <= b.max) b.max else a.max };
+}
+
 pub fn exact(value: f64) Self {
     return .{ .min = value, .max = value };
 }

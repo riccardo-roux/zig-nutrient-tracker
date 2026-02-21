@@ -2,8 +2,8 @@ const Interval = @import("../interval.zig");
 
 const Self = @This();
 
-oxalates: ?Interval,
-phytates: ?Interval,
+oxalates: ?Interval = null,
+phytates: ?Interval = null,
 
 pub fn add(a: Self, b: Self) Self {
     return .{

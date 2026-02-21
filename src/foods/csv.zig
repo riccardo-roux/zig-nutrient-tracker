@@ -31,10 +31,12 @@ fn skipWhitespaces(reader: *SeekableReader) void {
 }
 
 ///returns null if reached EOF
-fn readNextValue(allocator: std.mem.Allocator, reader: *SeekableReader, hasNext: *bool) !?[]u8 {
+fn readNextValue(allocator: std.mem.Allocator, reader: *SeekableReader, hasNext: *bool) ![]u8 {
     skipWhitespaces(reader);
 
-    const hasDoubleQuotes = if ((reader.seekByte() catch return null) == '"') blk: {
+    hasNext.* = false;
+
+    const hasDoubleQuotes = if ((reader.seekByte() catch return "") == '"') blk: {
         _ = try reader.readByte();
         break :blk true;
     } else false;
@@ -100,17 +102,17 @@ fn readNextValue(allocator: std.mem.Allocator, reader: *SeekableReader, hasNext:
 }
 
 fn parseLine(allocator: std.mem.Allocator, reader: *SeekableReader) !?[][]u8 {
+    _ = reader.seekByte() catch return null; //EOF reached
+
     var line = std.ArrayList([]u8){};
     defer line.deinit(allocator);
 
     var hasNext: bool = true;
 
-    while (blk: {
-        break :blk try readNextValue(allocator, reader, &hasNext);
-    }) |value| {
-        try line.append(allocator, value);
+    while (hasNext) {
+        const value = try readNextValue(allocator, reader, &hasNext);
 
-        if (!hasNext) break;
+        try line.append(allocator, value);
     }
 
     if (line.items.len == 0) return null;
@@ -136,7 +138,25 @@ pub fn parse(allocator: std.mem.Allocator, reader: *SeekableReader) !Self {
     return self;
 }
 
-pub fn toOwnedSlice(self: Self, allocator: std.mem.Allocator, comptime wanted_fields: []const []const u8) ![][wanted_fields.len][]u8 {
+pub fn OwnedSlice(comptime wanted_fields_len: usize) type {
+    return struct {
+        allocator: std.mem.Allocator,
+        data: [][wanted_fields_len][]u8,
+
+        const OwnedSliceSelf = @This();
+
+        pub fn deinit(self: OwnedSliceSelf) void {
+            for (self.data) |line| {
+                for (line) |line_value| {
+                    self.allocator.free(line_value);
+                }
+            }
+            self.allocator.free(self.data);
+        }
+    };
+}
+
+pub fn toOwnedSlice(self: Self, allocator: std.mem.Allocator, comptime wanted_fields: []const []const u8) !OwnedSlice(wanted_fields.len) {
     const lines = try allocator.alloc([wanted_fields.len][]u8, self.data.len);
 
     inline for (wanted_fields, 0..) |wanted_field, wanted_field_i| {
@@ -158,7 +178,7 @@ pub fn toOwnedSlice(self: Self, allocator: std.mem.Allocator, comptime wanted_fi
         }
     }
 
-    return lines;
+    return .{ .allocator = allocator, .data = lines };
 }
 
 test "Decode right CSV" {

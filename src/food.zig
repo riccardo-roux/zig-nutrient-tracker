@@ -6,6 +6,7 @@ const Minerals = @import("minerals/minerals.zig");
 const Carbs = @import("carbs/carbs.zig");
 const Lipids = @import("lipids/lipids.zig");
 const Proteins = @import("proteins/proteins.zig");
+const RDI = @import("rdi.zig").RDI;
 
 const Self = @This();
 
@@ -14,22 +15,28 @@ mass: f64,
 ///Key = unit name (e.g. 'medium egg')
 ///
 ///Value = unit_to_gram_coef (mass_in_custom_unit * unit_to_gram_coef = mass_in_grams)
-additional_units: ?std.StringArrayHashMap(f64),
+additional_units: ?f32 = null,
 
 ///In €
-price: ?Interval,
-water: ?Interval,
+price: ?Interval = null,
+water: ?Interval = null,
 ///In kcal
-energy: ?Interval,
-salt: ?Interval,
-choline: ?Interval,
-creatine: ?Interval,
-toxins: Toxins,
-vitamins: Vitamins,
-minerals: Minerals,
-carbs: Carbs,
-lipids: Lipids,
-proteins: Proteins,
+energy: ?Interval = null,
+salt: ?Interval = null,
+choline: ?Interval = null,
+creatine: ?Interval = null,
+toxins: Toxins = .{},
+vitamins: Vitamins = .{},
+minerals: Minerals = .{},
+carbs: Carbs = .{},
+lipids: Lipids = .{},
+proteins: Proteins = .{},
+
+pub fn init_empty(mass: f64) Self {
+    return .{
+        .mass = mass,
+    };
+}
 
 pub fn add(a: Self, b: Self) Self {
     return .{
@@ -73,4 +80,18 @@ pub fn for_mass(a: Self, new_mass: f64) Self {
     const coef = new_mass / a.mass;
 
     return a.times_scalar(coef);
+}
+
+pub fn addArray(values: []const Self) Self {
+    if (values.len == 0) return .init_empty(0);
+
+    var base_value = values[0];
+
+    if (values.len == 1) return base_value;
+
+    for (values[1..]) |value| {
+        base_value = base_value.add(value); //TODO not sure
+    }
+
+    return base_value;
 }

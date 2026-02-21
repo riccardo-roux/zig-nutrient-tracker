@@ -2,13 +2,13 @@ const Interval = @import("../interval.zig");
 
 const Self = @This();
 
-total: ?Interval,
-fructose: ?Interval,
-galactose: ?Interval,
-glucose: ?Interval,
-lactose: ?Interval,
-maltose: ?Interval,
-sucrose: ?Interval,
+total: ?Interval = null,
+fructose: ?Interval = null,
+galactose: ?Interval = null,
+glucose: ?Interval = null,
+lactose: ?Interval = null,
+maltose: ?Interval = null,
+sucrose: ?Interval = null,
 
 pub fn add(a: Self, b: Self) Self {
     return .{

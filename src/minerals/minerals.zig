@@ -2,18 +2,18 @@ const Interval = @import("../interval.zig");
 
 const Self = @This();
 
-calcium: ?Interval,
-chromium: ?Interval,
-copper: ?Interval,
-iron: ?Interval,
-iodine: ?Interval,
-magnesium: ?Interval,
-manganese: ?Interval,
-phosphorus: ?Interval,
-potassium: ?Interval,
-selenium: ?Interval,
-sodium: ?Interval,
-zinc: ?Interval,
+calcium: ?Interval = null,
+chromium: ?Interval = null,
+copper: ?Interval = null,
+iron: ?Interval = null,
+iodine: ?Interval = null,
+magnesium: ?Interval = null,
+manganese: ?Interval = null,
+phosphorus: ?Interval = null,
+potassium: ?Interval = null,
+selenium: ?Interval = null,
+sodium: ?Interval = null,
+zinc: ?Interval = null,
 
 pub fn add(a: Self, b: Self) Self {
     return .{

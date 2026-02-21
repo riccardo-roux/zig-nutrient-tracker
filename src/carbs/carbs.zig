@@ -3,10 +3,10 @@ const Sugars = @import("sugars.zig");
 
 const Self = @This();
 
-fiber: ?Interval,
-starch: ?Interval,
-net: ?Interval,
-sugars: Sugars,
+fiber: ?Interval = null,
+starch: ?Interval = null,
+net: ?Interval = null,
+sugars: Sugars = .{},
 
 pub fn add(a: Self, b: Self) Self {
     return .{
