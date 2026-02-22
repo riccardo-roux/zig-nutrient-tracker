@@ -1,6 +1,9 @@
 min: f64,
 max: f64,
 
+const std = @import("std");
+const Unit = @import("foods/foods.zig").Unit;
+
 const Self = @This();
 
 pub fn fromUnordered(a: f64, b: f64) Self {
@@ -46,4 +49,8 @@ pub fn times_scalar(a: ?Self, coef: f64) ?Self {
     }
 
     return null;
+}
+
+pub fn print(self: Self, name: []const u8, unit: ?[]const u8) void {
+    std.debug.print("{s} : {d:.2} - {d:.2} {s}\n", .{ name, self.min, self.max, unit orelse "" });
 }

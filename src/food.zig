@@ -95,3 +95,60 @@ pub fn addArray(values: []const Self) Self {
 
     return base_value;
 }
+
+pub fn compareToRDIAndTUL(self: anytype, rdiAndTul: anytype) void {
+    inline for (std.meta.fields(Self)) |field| {
+        const field_casted: std.builtin.Type.StructField = field;
+
+        const actual_field = @field(self, field_casted.name);
+
+        switch (field_casted.type) {
+            f64 => std.debug.print("Mass : {d:.2} g\n"),
+            ?f32 => {},
+            ?Interval => blk: {
+                const actual_field_casted: Interval = actual_field orelse break :blk;
+                const unit = if (std.mem.eql(u8, field_casted.name, "price")) "€" else if (std.mem.eql(u8, field_casted.name, "energy")) "kcal" else "g";
+
+                actual_field_casted.print(field_casted.name, unit);
+
+                const rdi_value: Interval = @field(rdiAndTul, field_casted.name) orelse break :blk;
+
+                if (rdi_value.min > 0) {
+                    const rdi_percentage = Interval.times_scalar(actual_field_casted, 1.0 / rdi_value.min).?;
+
+                    rdi_percentage.print("", "% of the RDI");
+                }
+
+                if (rdi_value.max < std.math.inf(f64)) {
+                    const rdi_percentage = Interval.times_scalar(actual_field_casted, 1.0 / rdi_value.max).?;
+
+                    rdi_percentage.print("", "% of the TUL");
+                }
+            },
+            inline else => {
+                compareToRDIAndTUL(actual_field, @field(rdiAndTul, field_casted.name));
+            },
+        }
+    }
+}
+
+test compareToRDIAndTUL {
+    const foods_mod = @import("foods/foods.zig");
+
+    var full_food_csv = try foods_mod.getFoodNutrientCSV(std.testing.allocator, null);
+    defer full_food_csv.deinit();
+
+    var full_food_iterator = full_food_csv.valueIterator();
+
+    var final_food = Self.init_empty(0);
+
+    for (0..7) |_| {
+        const next_food = full_food_iterator.next() orelse break;
+
+        final_food = final_food.add(next_food.*);
+    }
+
+    const rdi = RDI{ .age = 20, .genderData = .pregnantFemale, .preferredWeightUnit = "kg", .proneToKidneyStones = false };
+
+    final_food.compareToRDIAndTUL(rdi.getRDI());
+}
