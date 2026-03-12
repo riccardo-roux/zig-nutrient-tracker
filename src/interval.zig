@@ -52,5 +52,35 @@ pub fn times_scalar(a: ?Self, coef: f64) ?Self {
 }
 
 pub fn print(self: Self, name: []const u8, unit: ?[]const u8) void {
-    std.debug.print("{s} : {d:.2} - {d:.2} {s}\n", .{ name, self.min, self.max, unit orelse "" });
+    var min = self.min;
+    var max = self.max;
+    var unit_mut = unit;
+
+    if (unit) |unit_unwrap| {
+        if (min == 0) {
+            if (std.mem.eql(u8, unit_unwrap, "g") and max < 1) {
+                max *= 1000;
+                unit_mut = "mg";
+
+                if (max < 1) {
+                    max *= 1000;
+                    unit_mut = "µg";
+                }
+            }
+        } else {
+            if (std.mem.eql(u8, unit_unwrap, "g") and min < 1) {
+                min *= 1000;
+                max *= 1000;
+                unit_mut = "mg";
+
+                if (min < 1) {
+                    min *= 1000;
+                    max *= 1000;
+                    unit_mut = "µg";
+                }
+            }
+        }
+    }
+
+    std.debug.print("{s} : {d:.2} - {d:.2} {s}", .{ name, min, max, unit_mut orelse "" });
 }

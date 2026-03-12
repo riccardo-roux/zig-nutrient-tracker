@@ -2,10 +2,10 @@ const std = @import("std");
 const Interval = @import("../interval.zig");
 
 pub const Unit = enum(u8) {
-    KCAL,
-    G,
-    MG,
-    UG,
+    kcal,
+    g,
+    mg,
+    @"µg",
 
     const Self = @This();
 
@@ -19,9 +19,9 @@ pub const Unit = enum(u8) {
 
     pub fn getRealValue(self: Self, interval: Interval) Interval {
         const powerOfTen: f64 = switch (self) {
-            .G, .KCAL => 0.0,
-            .MG => -3.0,
-            .UG => -6.0,
+            .g, .kcal => 0.0,
+            .mg => -3.0,
+            .@"µg" => -6.0,
         };
 
         const coef = std.math.pow(f64, 10, powerOfTen);

@@ -97,33 +97,39 @@ pub fn addArray(values: []const Self) Self {
 }
 
 pub fn compareToRDIAndTUL(self: anytype, rdiAndTul: anytype) void {
-    inline for (std.meta.fields(Self)) |field| {
+    inline for (std.meta.fields(@TypeOf(self))) |field| {
         const field_casted: std.builtin.Type.StructField = field;
 
         const actual_field = @field(self, field_casted.name);
 
         switch (field_casted.type) {
-            f64 => std.debug.print("Mass : {d:.2} g\n"),
-            ?f32 => {},
-            ?Interval => blk: {
-                const actual_field_casted: Interval = actual_field orelse break :blk;
-                const unit = if (std.mem.eql(u8, field_casted.name, "price")) "€" else if (std.mem.eql(u8, field_casted.name, "energy")) "kcal" else "g";
+            f64 => std.debug.print("Mass : {d:.2} g\n", .{actual_field}),
+            ?f32 => continue,
+            ?Interval => outer_blk: {
+                blk: {
+                    const actual_field_casted: Interval = actual_field orelse break :outer_blk;
+                    const unit = if (std.mem.eql(u8, field_casted.name, "price")) "€" else if (std.mem.eql(u8, field_casted.name, "energy")) "kcal" else "g";
 
-                actual_field_casted.print(field_casted.name, unit);
+                    actual_field_casted.print(field_casted.name, unit);
 
-                const rdi_value: Interval = @field(rdiAndTul, field_casted.name) orelse break :blk;
+                    if (!@hasField(@TypeOf(rdiAndTul), field_casted.name)) break :blk; //skip any field that doesn't have a RDI but still print \n
 
-                if (rdi_value.min > 0) {
-                    const rdi_percentage = Interval.times_scalar(actual_field_casted, 1.0 / rdi_value.min).?;
+                    const rdi_value: Interval = @field(rdiAndTul, field_casted.name) orelse break :blk; //still print \n
 
-                    rdi_percentage.print("", "% of the RDI");
+                    if (rdi_value.min > 0) {
+                        const rdi_percentage = Interval.times_scalar(actual_field_casted, 100.0 / rdi_value.min).?;
+
+                        rdi_percentage.print("", "% of the RDI");
+                    }
+
+                    if (rdi_value.max < std.math.inf(f64)) {
+                        const rdi_percentage = Interval.times_scalar(actual_field_casted, 100.0 / rdi_value.max).?;
+
+                        rdi_percentage.print("", "% of the TUL");
+                    }
                 }
 
-                if (rdi_value.max < std.math.inf(f64)) {
-                    const rdi_percentage = Interval.times_scalar(actual_field_casted, 1.0 / rdi_value.max).?;
-
-                    rdi_percentage.print("", "% of the TUL");
-                }
+                std.debug.print("\n", .{});
             },
             inline else => {
                 compareToRDIAndTUL(actual_field, @field(rdiAndTul, field_casted.name));
@@ -135,20 +141,20 @@ pub fn compareToRDIAndTUL(self: anytype, rdiAndTul: anytype) void {
 test compareToRDIAndTUL {
     const foods_mod = @import("foods/foods.zig");
 
-    var full_food_csv = try foods_mod.getFoodNutrientCSV(std.testing.allocator, null);
+    var full_food_csv = try foods_mod.getFoods(std.testing.allocator, null);
     defer full_food_csv.deinit();
-
-    var full_food_iterator = full_food_csv.valueIterator();
 
     var final_food = Self.init_empty(0);
 
-    for (0..7) |_| {
-        const next_food = full_food_iterator.next() orelse break;
+    const values = full_food_csv.map.map.values();
 
-        final_food = final_food.add(next_food.*);
+    for (0..@min(7, values.len)) |i| {
+        const next_food = values[i];
+
+        final_food = final_food.add(next_food);
     }
 
-    const rdi = RDI{ .age = 20, .genderData = .pregnantFemale, .preferredWeightUnit = "kg", .proneToKidneyStones = false };
+    const rdi = RDI{ .age = 20, .genderData = .pregnantFemale, .preferredWeightUnit = "kg", .proneToKidneyStones = false, .weight = null };
 
-    final_food.compareToRDIAndTUL(rdi.getRDI());
+    Self.compareToRDIAndTUL(final_food, rdi.getRDI());
 }

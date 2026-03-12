@@ -100,7 +100,7 @@ pub const VITAMIN_E = RDIAndTULTable{
         .{ 19, 19, 19 },
         -3,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };
 
 pub const VITAMIN_K = RDIAndTULTable{
@@ -112,7 +112,7 @@ pub const VITAMIN_K = RDIAndTULTable{
         .{ 75, 90, 90 },
         -6,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };
 
 pub const B1 = RDIAndTULTable{
@@ -124,7 +124,7 @@ pub const B1 = RDIAndTULTable{
         .{ 1.4, 1.4, 1.4 },
         -3,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };
 
 pub const B2 = RDIAndTULTable{
@@ -136,7 +136,7 @@ pub const B2 = RDIAndTULTable{
         .{ 1.6, 1.6, 1.6 },
         -3,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };
 
 pub const B3 = RDIAndTULTable{
@@ -148,7 +148,7 @@ pub const B3 = RDIAndTULTable{
         .{ 17, 17, 17 },
         -3,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };
 
 pub const B6 = RDIAndTULTable{
@@ -179,7 +179,7 @@ pub const FOLATE = RDIAndTULTable{
         .{ 500, 500, 500 },
         -6,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };
 
 pub const B12 = RDIAndTULTable{
@@ -191,7 +191,7 @@ pub const B12 = RDIAndTULTable{
         .{ 2.8, 2.8, 2.8 },
         -6,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };
 
 pub const B5 = RDIAndTULTable{
@@ -203,7 +203,7 @@ pub const B5 = RDIAndTULTable{
         .{ 7, 7, 7 },
         -3,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };
 
 pub const B7 = RDIAndTULTable{
@@ -215,7 +215,7 @@ pub const B7 = RDIAndTULTable{
         .{ 35, 35, 35 },
         -6,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };
 
 pub const CALCIUM = RDIAndTULTable{
@@ -246,7 +246,7 @@ pub const CHROMIUM = RDIAndTULTable{
         .{ 44, 45, 45 },
         -6,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };
 
 pub const COPPER = RDIAndTULTable{
@@ -315,7 +315,7 @@ pub const MAGNESIUM = RDIAndTULTable{
         .{ 360, 310, 320 },
         -3,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };
 
 pub const MANGANESE = RDIAndTULTable{
@@ -403,7 +403,7 @@ pub const POTASSIUM = RDIAndTULTable{
         .{ 2500, 2800, 2800 },
         -3,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };
 
 pub const SODIUM = RDIAndTULTable{
@@ -415,5 +415,5 @@ pub const SODIUM = RDIAndTULTable{
         .{ 1500, 1500, 15000 },
         -3,
     ),
-    .tul = RDITable.noLimit(),
+    .tul = RDITable.infinity(),
 };

@@ -38,17 +38,17 @@ pub const RDI = struct {
             .additional_units = null,
             .price = null,
             .salt = null,
-            .total_kcal = null,
+            .energy = null,
             .water = RDIs.WATER.getInterval(self.age, self.genderData),
             .choline = RDIs.CHOLINE.getInterval(self.age, self.genderData),
             .toxins = .{
                 .oxalates = if (self.proneToKidneyStones)
-                    Interval.withPowerOfTen(0, 100, -3)
+                    Interval{ .min = 0, .max = 0.100 }
                 else
                     null,
             },
             .vitamins = Vitamins{
-                .a = VitaminA(RDIs.VITAMIN_A.getInterval(self.age, self.genderData)),
+                .a = VitaminA{ .retinol_equivalent = RDIs.VITAMIN_A.getInterval(self.age, self.genderData) },
                 .c = RDIs.VITAMIN_C.getInterval(self.age, self.genderData),
                 .d = VitaminD{ .D3_equivalent = RDIs.VITAMIN_D.getInterval(self.age, self.genderData) },
                 .e = RDIs.VITAMIN_E.getInterval(self.age, self.genderData),
@@ -80,7 +80,7 @@ pub const RDI = struct {
                 .sugars = Sugars{},
             },
             .lipids = Lipids{
-                .omega3 = Omega3(),
+                .omega3 = Omega3{},
                 //TODO total
             },
             .proteins = Proteins{
@@ -107,7 +107,7 @@ pub const RDIAndTULTable = struct {
         const rdiValue = self.rdi.getRDIValue(age, genderData);
         const tulValue = self.tul.getRDIValue(age, genderData);
 
-        return Interval(rdiValue, tulValue);
+        return Interval{ .min = rdiValue, .max = tulValue };
     }
 };
 
@@ -126,8 +126,8 @@ pub const RDITable = struct {
             .child = child,
             .male = male,
             .female = female,
-            .pregnant_female = pregnant_female,
-            .lactating_female = lactating_female,
+            .pregnantFemale = pregnant_female,
+            .lactatingFemale = lactating_female,
             .powerOfTen = powerOfTen,
         };
     }
