@@ -114,8 +114,6 @@ pub fn compareToRDIAndTUL(self: anytype, rdiAndTul: anytype, writer: *std.Io.Wri
 
                     try actual_field_casted.print(field_casted.name, unit, writer);
 
-                    if (!@hasField(@TypeOf(rdiAndTul), field_casted.name)) break :blk; //skip any field that doesn't have a RDI but still print \n
-
                     const rdi_value: Interval = @field(rdiAndTul, field_casted.name) orelse break :blk; //still print \n
 
                     if (rdi_value.min > 0) {
