@@ -73,9 +73,9 @@ pub const RDI = struct {
             .vitamins = Vitamins{
                 .a = VitaminA{ .retinol_equivalent = RDIs.VITAMIN_A.getInterval(self.age, self.genderData) },
                 .c = RDIs.VITAMIN_C.getInterval(self.age, self.genderData),
-                .d = VitaminD{ .D3_equivalent = RDIs.VITAMIN_D.getInterval(self.age, self.genderData) },
+                .d = VitaminD{ .d3 = RDIs.VITAMIN_D.getInterval(self.age, self.genderData) },
                 .e = RDIs.VITAMIN_E.getInterval(self.age, self.genderData),
-                .k = RDIs.VITAMIN_K.getInterval(self.age, self.genderData),
+                .k = .{ .k2 = RDIs.VITAMIN_K.getInterval(self.age, self.genderData) }, //TODO not sure it's K2
                 .b1 = RDIs.B1.getInterval(self.age, self.genderData),
                 .b2 = RDIs.B2.getInterval(self.age, self.genderData),
                 .b3 = RDIs.B3.getInterval(self.age, self.genderData),
@@ -90,7 +90,7 @@ pub const RDI = struct {
                 .chromium = RDIs.CHROMIUM.getInterval(self.age, self.genderData),
                 .copper = RDIs.COPPER.getInterval(self.age, self.genderData),
                 .iodine = RDIs.IODINE.getInterval(self.age, self.genderData),
-                .iron = RDIs.IRON.getInterval(self.age, self.genderData),
+                .iron = .{ .nonHeme = RDIs.IRON.getInterval(self.age, self.genderData) }, //TODO not really true, there RDI is for the heme+nonheme total
                 .magnesium = RDIs.MAGNESIUM.getInterval(self.age, self.genderData),
                 .manganese = RDIs.MANGANESE.getInterval(self.age, self.genderData),
                 .phosphorus = RDIs.PHOSPHORUS.getInterval(self.age, self.genderData),

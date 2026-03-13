@@ -141,7 +141,7 @@ pub fn compareToRDIAndTUL(self: anytype, rdiAndTul: anytype, writer: *std.Io.Wri
 test compareToRDIAndTUL {
     const foods_mod = @import("foods/foods.zig");
 
-    var full_food_csv = try foods_mod.getFoods(std.testing.allocator, null);
+    var full_food_csv = try foods_mod.getFoods(std.testing.allocator);
     defer full_food_csv.deinit();
 
     var final_food = Self.init_empty(0);

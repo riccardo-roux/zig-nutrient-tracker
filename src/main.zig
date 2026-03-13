@@ -17,7 +17,7 @@ pub fn main() !void {
 
     const allocator = GPA.allocator();
 
-    var foods = try foods_mod.getFoods(allocator, null);
+    var foods = try foods_mod.getFoods(allocator);
     defer foods.deinit();
 
     var args = try std.process.argsWithAllocator(allocator);

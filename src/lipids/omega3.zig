@@ -2,8 +2,10 @@ const Interval = @import("../interval.zig");
 
 const Self = @This();
 
-EPA_equivalent: ?Interval = null,
-DHA_equivalent: ?Interval = null,
+EPA: ?Interval = null,
+DHA: ?Interval = null,
+DPA: ?Interval = null,
+ALA: ?Interval = null,
 
 pub const ALA_TO_EPA_CONVERSION_POURCENTAGE_MEN = Interval{ .min = 0.05, .max = 0.10 };
 pub const ALA_TO_EPA_CONVERSION_POURCENTAGE_WOMEN = Interval{ .min = 0.15, .max = 0.25 };
@@ -13,7 +15,15 @@ pub const ALA_TO_DHA_CONVERSION_POURCENTAGE = 0.001;
 pub const DPA_TO_EPA_CONVERSION_POURCENTAGE = 0.70;
 pub const DPA_TO_DHA_CONVERSION_POURCENTAGE = 0.30;
 
-pub fn addALA(self: Self, ALA: Interval, isMale: ?bool) Self {
+pub fn getEPAEquivalent(self: Self, isMale: ?bool) ?Interval {
+    return addALAToEPA(addDPAToEPA(self.EPA, self.DPA), self.ALA, isMale);
+}
+
+pub fn getDHAEquivalent(self: Self, isMale: ?bool) ?Interval {
+    return addALAToDHA(addDPAToDHA(self.DHA, self.DPA), self.ALA, isMale);
+}
+
+fn addALAToEPA(baseEPA: ?Interval, ALA: ?Interval, isMale: ?bool) ?Interval {
     //if gender is unknown, an interval is used to enforce accuracy
     const coef = if (isMale == null)
         Interval.mergeLargest(
@@ -25,35 +35,41 @@ pub fn addALA(self: Self, ALA: Interval, isMale: ?bool) Self {
     else
         ALA_TO_EPA_CONVERSION_POURCENTAGE_WOMEN;
 
-    return Self{
-        .EPA_equivalent = Interval.add(self.EPA_equivalent, Interval.times(ALA, coef)),
-        .DHA_equivalent = Interval.add(
-            self.DHA_equivalent,
-            Interval.times_scalar(ALA, ALA_TO_DHA_CONVERSION_POURCENTAGE),
-        ),
-    };
+    return Interval.add(baseEPA, Interval.times(ALA, coef));
 }
 
-pub fn addDPA(self: Self, DPA: Interval) Self {
-    return Self{
-        .EPA_equivalent = Interval.add(self.EPA_equivalent, Interval.times_scalar(DPA, DPA_TO_EPA_CONVERSION_POURCENTAGE)),
-        .DHA_equivalent = Interval.add(
-            self.DHA_equivalent,
-            Interval.times_scalar(DPA, DPA_TO_DHA_CONVERSION_POURCENTAGE),
-        ),
-    };
+fn addALAToDHA(baseDHA: ?Interval, ALA: ?Interval) ?Interval {
+    return Interval.add(
+        baseDHA,
+        Interval.times_scalar(ALA, ALA_TO_DHA_CONVERSION_POURCENTAGE),
+    );
+}
+
+fn addDPAToEPA(baseEPA: ?Interval, DPA: ?Interval) ?Interval {
+    return Interval.add(baseEPA, Interval.times_scalar(DPA, DPA_TO_EPA_CONVERSION_POURCENTAGE));
+}
+
+fn addDPAToDHA(baseDHA: ?Interval, DPA: ?Interval) ?Interval {
+    return Interval.add(
+        baseDHA,
+        Interval.times_scalar(DPA, DPA_TO_DHA_CONVERSION_POURCENTAGE),
+    );
 }
 
 pub fn add(a: Self, b: Self) Self {
     return .{
-        .EPA_equivalent = Interval.add(a.EPA_equivalent, b.EPA_equivalent),
-        .DHA_equivalent = Interval.add(a.DHA_equivalent, b.DHA_equivalent),
+        .EPA = Interval.add(a.EPA, b.EPA),
+        .DHA = Interval.add(a.DHA, b.DHA),
+        .DPA = Interval.add(a.DPA, b.DPA),
+        .ALA = Interval.add(a.ALA, b.ALA),
     };
 }
 
 pub fn times_scalar(a: Self, coef: f64) Self {
     return .{
-        .EPA_equivalent = Interval.times_scalar(a.EPA_equivalent, coef),
-        .DHA_equivalent = Interval.times_scalar(a.DHA_equivalent, coef),
+        .EPA = Interval.times_scalar(a.EPA, coef),
+        .DHA = Interval.times_scalar(a.DHA, coef),
+        .DPA = Interval.times_scalar(a.DPA, coef),
+        .ALA = Interval.times_scalar(a.ALA, coef),
     };
 }

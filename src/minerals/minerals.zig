@@ -1,11 +1,12 @@
 const Interval = @import("../interval.zig");
+const Iron = @import("iron.zig");
 
 const Self = @This();
 
 calcium: ?Interval = null,
 chromium: ?Interval = null,
 copper: ?Interval = null,
-iron: ?Interval = null,
+iron: Iron = .{},
 iodine: ?Interval = null,
 magnesium: ?Interval = null,
 manganese: ?Interval = null,
@@ -20,7 +21,7 @@ pub fn add(a: Self, b: Self) Self {
         .calcium = Interval.add(a.calcium, b.calcium),
         .chromium = Interval.add(a.chromium, b.chromium),
         .copper = Interval.add(a.copper, b.copper),
-        .iron = Interval.add(a.iron, b.iron),
+        .iron = a.iron.add(b.iron),
         .iodine = Interval.add(a.iodine, b.iodine),
         .magnesium = Interval.add(a.magnesium, b.magnesium),
         .manganese = Interval.add(a.manganese, b.manganese),
@@ -37,7 +38,7 @@ pub fn times_scalar(a: Self, coef: f64) Self {
         .calcium = Interval.times_scalar(a.calcium, coef),
         .chromium = Interval.times_scalar(a.chromium, coef),
         .copper = Interval.times_scalar(a.copper, coef),
-        .iron = Interval.times_scalar(a.iron, coef),
+        .iron = a.iron.times_scalar(coef),
         .iodine = Interval.times_scalar(a.iodine, coef),
         .magnesium = Interval.times_scalar(a.magnesium, coef),
         .manganese = Interval.times_scalar(a.manganese, coef),

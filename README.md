@@ -10,8 +10,8 @@ A CLI nutrient tracker built using Zig
 * other data like choline
 * clearly treat EPA/DHA/DPA differently from ALA
 * clearly treat retinol differently from beta-carotene or other vitamin A precursors
-* *clearly treat heme iron differently from non-heme iron* (**TODO**)
-* *clearly treat K1 differently from K2 iron* (**TODO**)
+* clearly treat heme iron differently from non-heme iron
+* clearly treat K1 differently from K2
 
 ## Usage
 ### Display list of foods

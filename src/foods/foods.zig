@@ -52,7 +52,7 @@ pub const Foods = struct {
     }
 };
 
-pub fn getFoods(allocator: std.mem.Allocator, isMale: ?bool) !Foods {
+pub fn getFoods(allocator: std.mem.Allocator) !Foods {
     var arena = std.heap.ArenaAllocator.init(allocator);
     errdefer arena.deinit();
 
@@ -93,7 +93,7 @@ pub fn getFoods(allocator: std.mem.Allocator, isMale: ?bool) !Foods {
 
                     const high_level_nutrient = Nutrient{ .name = nutrient_name, .unit = nutrient_unit };
 
-                    high_level_nutrient.setValue(&highLevelFood, value, isMale);
+                    high_level_nutrient.setValue(&highLevelFood, value);
                 }
 
                 if (value_ptr.map.contains(food.description)) {
@@ -111,7 +111,7 @@ pub fn getFoods(allocator: std.mem.Allocator, isMale: ?bool) !Foods {
 }
 
 test getFoods {
-    var foods = try getFoods(std.testing.allocator, null);
+    var foods = try getFoods(std.testing.allocator);
     defer foods.deinit();
 
     const stderr = std.fs.File.stderr();

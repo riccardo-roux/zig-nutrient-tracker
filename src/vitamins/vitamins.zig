@@ -2,6 +2,7 @@ const std = @import("std");
 const Interval = @import("../interval.zig");
 const VitaminA = @import("a.zig");
 const VitaminD = @import("d.zig");
+const VitaminK = @import("k.zig");
 
 const Self = @This();
 
@@ -17,7 +18,7 @@ b12: ?Interval = null,
 c: ?Interval = null,
 d: VitaminD = .{},
 e: ?Interval = null,
-k: ?Interval = null,
+k: VitaminK = .{},
 
 pub fn add(a: Self, b: Self) Self {
     return .{
@@ -33,7 +34,7 @@ pub fn add(a: Self, b: Self) Self {
         .c = Interval.add(a.c, b.c),
         .d = a.d.add(b.d),
         .e = Interval.add(a.e, b.e),
-        .k = Interval.add(a.k, b.k),
+        .k = a.k.add(b.k),
     };
 }
 
@@ -51,6 +52,6 @@ pub fn times_scalar(a: Self, coef: f64) Self {
         .c = Interval.times_scalar(a.c, coef),
         .d = a.d.times_scalar(coef),
         .e = Interval.times_scalar(a.e, coef),
-        .k = Interval.times_scalar(a.k, coef),
+        .k = a.k.times_scalar(coef),
     };
 }

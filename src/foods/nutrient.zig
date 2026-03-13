@@ -106,7 +106,7 @@ pub const Nutrient = struct {
 
     const Self = @This();
 
-    pub fn setValue(self: Self, food: *Food, value: Interval, isMale: ?bool) void {
+    pub fn setValue(self: Self, food: *Food, value: Interval) void {
         const real_value = self.unit.getRealValue(value);
 
         const ptr: *?Interval = switch (self.name) {
@@ -125,23 +125,22 @@ pub const Nutrient = struct {
             .@"Folate, total" => &food.vitamins.folate,
             .@"Vitamin B-12" => &food.vitamins.b12,
             .@"Vitamin C, total ascorbic acid" => &food.vitamins.c,
-            .@"Vitamin D2 (ergocalciferol)" => {
-                food.vitamins.d = .addD2(food.vitamins.d, real_value);
-                return;
-            },
-            .@"Vitamin D3 (cholecalciferol)" => &food.vitamins.d.D3_equivalent,
+            .@"Vitamin D2 (ergocalciferol)" => &food.vitamins.d.d2,
+            .@"Vitamin D3 (cholecalciferol)" => &food.vitamins.d.d3,
             .@"Vitamin E (alpha-tocopherol)" => &food.vitamins.e,
-            .@"Vitamin K (Menaquinone-4)" => &food.vitamins.k,
-            .@"Vitamin K (Dihydrophylloquinone)" => &food.vitamins.k,
-            .@"Vitamin K (phylloquinone)" => &food.vitamins.k,
+            //K2
+            .@"Vitamin K (Menaquinone-4)" => &food.vitamins.k.k2,
+            //K1'
+            .@"Vitamin K (Dihydrophylloquinone)" => &food.vitamins.k.k1_derivate,
+            //K1
+            .@"Vitamin K (phylloquinone)" => &food.vitamins.k.k1,
             .Calcium => &food.minerals.calcium,
             .@"Chromium, Cr" => &food.minerals.chromium,
             .@"Copper, Cu" => &food.minerals.copper,
-            .@"Iron, Fe" => &food.minerals.iron,
-            //TODO
-            .@"Iron, heme" => return,
-            //TODO
-            .@"Iron, non-heme" => return,
+            //TODO perhaps handle the case where the iron kind is unknown
+            .@"Iron, Fe" => return,
+            .@"Iron, heme" => &food.minerals.iron.heme,
+            .@"Iron, non-heme" => &food.minerals.iron.nonHeme,
             .@"Iodine, I" => &food.minerals.iodine,
             .@"Magnesium, Mg" => &food.minerals.magnesium,
             .@"Manganese, Mn" => &food.minerals.manganese,
@@ -169,16 +168,10 @@ pub const Nutrient = struct {
             .@"PUFA 18:3 n-6 c,c,c" => &food.lipids.omega6,
             .@"PUFA 20:4 n-6" => &food.lipids.omega6,
             .@"PUFA 2:4 n-6" => &food.lipids.omega6,
-            .@"PUFA 22:6 n-3 (DHA)" => &food.lipids.omega3.DHA_equivalent,
-            .@"PUFA 20:5 n-3 (EPA)" => &food.lipids.omega3.EPA_equivalent,
-            .@"PUFA 22:5 n-3 (DPA)" => {
-                food.lipids.omega3 = .addDPA(food.lipids.omega3, real_value);
-                return;
-            },
-            .@"PUFA 18:3 n-3 c,c,c (ALA)" => {
-                food.lipids.omega3 = .addALA(food.lipids.omega3, real_value, isMale);
-                return;
-            },
+            .@"PUFA 22:6 n-3 (DHA)" => &food.lipids.omega3.DHA,
+            .@"PUFA 20:5 n-3 (EPA)" => &food.lipids.omega3.EPA,
+            .@"PUFA 22:5 n-3 (DPA)" => &food.lipids.omega3.DPA,
+            .@"PUFA 18:3 n-3 c,c,c (ALA)" => &food.lipids.omega3.ALA,
             .@"Fatty acids, total trans" => &food.lipids.trans,
             .Protein => &food.proteins.total,
             .Cystine => &food.proteins.cystine,
