@@ -67,7 +67,7 @@ pub fn getFoods(allocator: std.mem.Allocator, isMale: ?bool) !Foods {
         const foodCategory = blk: {
             const keys = JSONContent.value.map.keys();
             if (keys.len != 1) return error.InvalidFoodFileKeysCount;
-            break :blk try arena.allocator().dupe(u8, keys[0]);
+            break :blk try arena.allocator().dupe(u8, std.mem.trim(u8, keys[0], &.{' '}));
         };
 
         const foodCategoryEntry = try finalMap.map.getOrPut(arena.allocator(), foodCategory);
@@ -100,7 +100,9 @@ pub fn getFoods(allocator: std.mem.Allocator, isMale: ?bool) !Foods {
                     return error.DupplicateFood;
                 }
 
-                try value_ptr.map.put(arena.allocator(), try arena.allocator().dupe(u8, food.description), highLevelFood);
+                const owned_food_description = try arena.allocator().dupe(u8, std.mem.trim(u8, food.description, &.{' '}));
+
+                try value_ptr.map.put(arena.allocator(), owned_food_description, highLevelFood);
             }
         }
     }

@@ -1,0 +1,2 @@
+pub const STORED_FOOD_FIELD_DELIMITER = '|';
+pub const STORED_FOOD_DELIMITER = '\n';

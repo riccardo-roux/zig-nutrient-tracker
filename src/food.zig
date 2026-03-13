@@ -154,7 +154,7 @@ test compareToRDIAndTUL {
         final_food = final_food.add(next_food);
     }
 
-    const rdi = RDI{ .age = 20, .genderData = .pregnantFemale, .preferredWeightUnit = "kg", .proneToKidneyStones = false, .weight = null };
+    const rdi = RDI{ .age = 20, .genderData = .pregnantFemale, .proneToKidneyStones = false, .weight = null };
 
     var stdout = std.fs.File.stdout().writer(&.{});
 

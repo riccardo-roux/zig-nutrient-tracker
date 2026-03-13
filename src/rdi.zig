@@ -19,6 +19,16 @@ pub const GenderData = enum {
     female,
     pregnantFemale,
     lactatingFemale,
+
+    const Self = @This();
+
+    pub fn parse(raw: []const u8) ?Self {
+        inline for (std.meta.tags(Self)) |tag| {
+            if (std.mem.eql(u8, raw, @tagName(tag))) return tag;
+        }
+
+        return null;
+    }
 };
 
 pub const RDI = struct {
@@ -27,10 +37,23 @@ pub const RDI = struct {
     genderData: GenderData,
     ///in kg
     weight: ?u16,
-    preferredWeightUnit: []const u8,
     proneToKidneyStones: bool,
 
     const Self = @This();
+
+    pub fn parse(age: []const u8, genderData: []const u8, proneToKidneyStones: []const u8, weight: []const u8) !Self {
+        const actual_age = try std.fmt.parseFloat(f32, age);
+        const actual_gender_data = GenderData.parse(genderData) orelse return error.InvalidGenderData;
+        const actual_prone_to_kidney_stones = if (std.mem.eql(u8, proneToKidneyStones, "true")) true else if (std.mem.eql(u8, proneToKidneyStones, "false")) false else return error.InvalidProneToKidneyStones;
+        const actual_weight = if (std.mem.eql(u8, weight, "null")) null else try std.fmt.parseInt(u16, weight, 10);
+
+        return .{
+            .age = actual_age,
+            .genderData = actual_gender_data,
+            .proneToKidneyStones = actual_prone_to_kidney_stones,
+            .weight = actual_weight,
+        };
+    }
 
     pub fn getRDI(self: Self) Food {
         return Food{
