@@ -51,7 +51,7 @@ pub fn times_scalar(a: ?Self, coef: f64) ?Self {
     return null;
 }
 
-pub fn print(self: Self, name: []const u8, unit: ?[]const u8) void {
+pub fn print(self: Self, name: []const u8, unit: ?[]const u8, writer: *std.Io.Writer) !void {
     var min = self.min;
     var max = self.max;
     var unit_mut = unit;
@@ -82,5 +82,5 @@ pub fn print(self: Self, name: []const u8, unit: ?[]const u8) void {
         }
     }
 
-    std.debug.print("{s} : {d:.2} - {d:.2} {s}", .{ name, min, max, unit_mut orelse "" });
+    try writer.print("{s} : {d:.2} - {d:.2} {s}", .{ name, min, max, unit_mut orelse "" });
 }

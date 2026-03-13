@@ -96,21 +96,23 @@ pub fn addArray(values: []const Self) Self {
     return base_value;
 }
 
-pub fn compareToRDIAndTUL(self: anytype, rdiAndTul: anytype) void {
+pub fn compareToRDIAndTUL(self: anytype, rdiAndTul: anytype, writer: *std.Io.Writer) !void {
+    if (@TypeOf(self) != @TypeOf(rdiAndTul)) @compileError("Expected same types, got " ++ @typeName(@TypeOf(self)) ++ " and " ++ @typeName(@TypeOf(rdiAndTul)));
+
     inline for (std.meta.fields(@TypeOf(self))) |field| {
         const field_casted: std.builtin.Type.StructField = field;
 
         const actual_field = @field(self, field_casted.name);
 
         switch (field_casted.type) {
-            f64 => std.debug.print("Mass : {d:.2} g\n", .{actual_field}),
+            f64 => try writer.print("Mass : {d:.2} g\n", .{actual_field}),
             ?f32 => continue,
             ?Interval => outer_blk: {
                 blk: {
                     const actual_field_casted: Interval = actual_field orelse break :outer_blk;
                     const unit = if (std.mem.eql(u8, field_casted.name, "price")) "€" else if (std.mem.eql(u8, field_casted.name, "energy")) "kcal" else "g";
 
-                    actual_field_casted.print(field_casted.name, unit);
+                    try actual_field_casted.print(field_casted.name, unit, writer);
 
                     if (!@hasField(@TypeOf(rdiAndTul), field_casted.name)) break :blk; //skip any field that doesn't have a RDI but still print \n
 
@@ -119,20 +121,20 @@ pub fn compareToRDIAndTUL(self: anytype, rdiAndTul: anytype) void {
                     if (rdi_value.min > 0) {
                         const rdi_percentage = Interval.times_scalar(actual_field_casted, 100.0 / rdi_value.min).?;
 
-                        rdi_percentage.print("", "% of the RDI");
+                        try rdi_percentage.print("", "% of the RDI", writer);
                     }
 
                     if (rdi_value.max < std.math.inf(f64)) {
                         const rdi_percentage = Interval.times_scalar(actual_field_casted, 100.0 / rdi_value.max).?;
 
-                        rdi_percentage.print("", "% of the TUL");
+                        try rdi_percentage.print("", "% of the TUL", writer);
                     }
                 }
 
-                std.debug.print("\n", .{});
+                try writer.print("\n", .{});
             },
             inline else => {
-                compareToRDIAndTUL(actual_field, @field(rdiAndTul, field_casted.name));
+                try compareToRDIAndTUL(actual_field, @field(rdiAndTul, field_casted.name), writer);
             },
         }
     }
@@ -156,5 +158,7 @@ test compareToRDIAndTUL {
 
     const rdi = RDI{ .age = 20, .genderData = .pregnantFemale, .preferredWeightUnit = "kg", .proneToKidneyStones = false, .weight = null };
 
-    Self.compareToRDIAndTUL(final_food, rdi.getRDI());
+    var stdout = std.fs.File.stdout().writer(&.{});
+
+    try Self.compareToRDIAndTUL(final_food, rdi.getRDI(), &stdout.interface);
 }
