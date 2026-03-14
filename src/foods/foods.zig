@@ -5,15 +5,20 @@ const Unit = @import("unit.zig").Unit;
 const Food = @import("../food.zig");
 const Interval = @import("../interval.zig");
 
-const FOOD_FILES_CONTENT = [_][]const u8{
-    @embedFile("FoodData_Central_foundation_food_json_2025-12-18.json"),
-    @embedFile("FoodData_Central_sr_legacy_food_json_2018-04.json"),
+const FoodWithDescription = struct {
+    allocator: std.mem.Allocator,
+    description: []u8,
+    food: Food,
+
+    const Self = @This();
+
+    pub fn deinit(self: Self) void {
+        self.allocator.free(self.description);
+    }
 };
 
 ///In grams
 pub const REFERENCE_MASS = 100;
-
-pub const JSONStructure = std.json.ArrayHashMap([]JSONFoodStructure);
 
 pub const JSONFoodStructure = struct {
     foodClass: []const u8,
@@ -41,116 +46,44 @@ pub const JSONFoodStructure = struct {
     // inputFoods: std.ArrayList(void),
 };
 
-pub const Foods = struct {
-    map: std.json.ArrayHashMap(std.json.ArrayHashMap(Food)),
-    arena: std.heap.ArenaAllocator,
+///works with the actual file name too
+pub fn getFoodFromDescription(allocator: std.mem.Allocator, category_dir: std.fs.Dir, description: []const u8) !FoodWithDescription {
+    const valid_description_file_name = try @import("../json_to_dirs.zig").stringToFileName(allocator, description);
+    defer allocator.free(valid_description_file_name);
 
-    const Self = @This();
+    const actual_file = try category_dir.openFile(valid_description_file_name, .{});
+    defer actual_file.close();
 
-    pub fn deinit(self: Self) void {
-        self.arena.deinit();
-    }
-};
+    const file_content = try actual_file.readToEndAlloc(allocator, 1_000_000);
+    defer allocator.free(file_content);
 
-pub fn getFoods(allocator: std.mem.Allocator) !Foods {
-    var arena = std.heap.ArenaAllocator.init(allocator);
-    errdefer arena.deinit();
-
-    var finalMap = std.json.ArrayHashMap(std.json.ArrayHashMap(Food)){};
-
-    for (FOOD_FILES_CONTENT) |file_content| {
-        const JSONContent: std.json.Parsed(JSONStructure) = try std.json.parseFromSlice(JSONStructure, allocator, file_content, .{
-            .ignore_unknown_fields = true,
-        });
-        defer JSONContent.deinit();
-
-        const foodCategory = blk: {
-            const keys = JSONContent.value.map.keys();
-            if (keys.len != 1) return error.InvalidFoodFileKeysCount;
-            break :blk try arena.allocator().dupe(u8, std.mem.trim(u8, keys[0], &.{' '}));
-        };
-
-        const foodCategoryEntry = try finalMap.map.getOrPut(arena.allocator(), foodCategory);
-        if (foodCategoryEntry.found_existing) return error.DupplicateFoodCategory;
-
-        const value_ptr = foodCategoryEntry.value_ptr;
-
-        value_ptr.* = std.json.ArrayHashMap(Food){};
-
-        const values = JSONContent.value.map.values();
-
-        for (values) |foods| {
-            for (foods) |food| {
-                _ = food.dataType;
-                var highLevelFood = Food.init_empty(REFERENCE_MASS);
-
-                for (food.foodNutrients) |nutrient| {
-                    const value =
-                        if (nutrient.min != null and nutrient.max != null) Interval{ .min = nutrient.min.?, .max = nutrient.max.? } else if (nutrient.median) |median| Interval.exact(median) else if (nutrient.amount) |amount| Interval.exact(amount) else continue;
-
-                    const nutrient_name = NutrientEnum.parse(nutrient.nutrient.name) orelse continue; //skip nutrient
-                    const nutrient_unit = Unit.parse(nutrient.nutrient.unitName) orelse continue; //skip unknown unit (IU, kJ, sp gr)
-
-                    const high_level_nutrient = Nutrient{ .name = nutrient_name, .unit = nutrient_unit };
-
-                    high_level_nutrient.setValue(&highLevelFood, value);
-                }
-
-                if (value_ptr.map.contains(food.description)) {
-                    return error.DupplicateFood;
-                }
-
-                const owned_food_description = try arena.allocator().dupe(u8, std.mem.trim(u8, food.description, &.{' '}));
-
-                try value_ptr.map.put(arena.allocator(), owned_food_description, highLevelFood);
-            }
-        }
-    }
-
-    return Foods{ .map = finalMap, .arena = arena };
+    return try getFoodFromSlice(allocator, file_content);
 }
 
-test getFoods {
-    var foods = try getFoods(std.testing.allocator);
-    defer foods.deinit();
+pub fn getFoodFromSlice(allocator: std.mem.Allocator, slice: []const u8) !FoodWithDescription {
+    const JSONContent: std.json.Parsed(JSONFoodStructure) = try std.json.parseFromSlice(JSONFoodStructure, allocator, slice, .{
+        .ignore_unknown_fields = true,
+    });
+    defer JSONContent.deinit();
 
-    const stderr = std.fs.File.stderr();
-    var stderr_writer = stderr.writer(&.{});
+    const food = JSONContent.value;
 
-    try std.json.Stringify.value(foods.map, .{ .emit_null_optional_fields = false, .whitespace = .indent_4 }, &stderr_writer.interface);
-    try stderr.writeAll("\n");
+    _ = food.dataType;
+    var highLevelFood = Food.init_empty(REFERENCE_MASS);
+
+    for (food.foodNutrients) |nutrient| {
+        const value =
+            if (nutrient.min != null and nutrient.max != null) Interval{ .min = nutrient.min.?, .max = nutrient.max.? } else if (nutrient.median) |median| Interval.exact(median) else if (nutrient.amount) |amount| Interval.exact(amount) else continue;
+
+        const nutrient_name = NutrientEnum.parse(nutrient.nutrient.name) orelse continue; //skip nutrient
+        const nutrient_unit = Unit.parse(nutrient.nutrient.unitName) orelse continue; //skip unknown unit (IU, kJ, sp gr)
+
+        const high_level_nutrient = Nutrient{ .name = nutrient_name, .unit = nutrient_unit };
+
+        high_level_nutrient.setValue(&highLevelFood, value);
+    }
+
+    const owned_food_description = try allocator.dupe(u8, std.mem.trim(u8, food.description, &.{' '}));
+
+    return .{ .allocator = allocator, .description = owned_food_description, .food = highLevelFood };
 }
-
-// test "Get unique units" {
-//     var units = std.ArrayList([]const u8){};
-//     defer units.deinit(std.testing.allocator);
-
-//     const JSONContent: std.json.Parsed(JSONStructure) = try std.json.parseFromSlice(JSONStructure, std.testing.allocator, @embedFile("FoodData_Central_foundation_food_json_2025-12-18.json"), .{
-//         .ignore_unknown_fields = true,
-//     });
-//     defer JSONContent.deinit();
-
-//     const values = JSONContent.value.map.values();
-
-//     for (values) |value| {
-//         for (value) |food| {
-//             blk: for (food.foodNutrients) |nutrient| {
-//                 const unit_name = nutrient.nutrient.unitName;
-
-//                 for (units.items) |already_stored_unit| {
-//                     if (std.mem.eql(u8, already_stored_unit, unit_name)) {
-//                         continue :blk;
-//                     }
-//                 }
-
-//                 try units.append(std.testing.allocator, unit_name);
-//             }
-//         }
-//     }
-
-//     std.debug.print("Units :\n", .{});
-
-//     for (units.items, 1..) |unit, count| {
-//         std.debug.print("{d}. {s}\n", .{ count, unit });
-//     }
-// }

@@ -22,25 +22,44 @@ pub fn main() !void {
 
     _ = args.skip();
 
-    const foods = try foods_mod.getFoods(allocator);
-    defer foods.deinit();
+    var root_dir = blk: {
+        const root_dir_path = args.next() orelse return error.MissingRootDirPath;
+
+        break :blk try std.fs.cwd().openDir(root_dir_path, .{ .iterate = true });
+    };
+    defer root_dir.close();
 
     if (args.next()) |fileName| {
-        try handleStoredFoods(allocator, fileName, foods);
+        try handleStoredFoods(allocator, fileName, root_dir);
     } else {
-        try printFoods(foods);
+        try printFoods(allocator, root_dir);
     }
 }
 
-fn printFoods(foods: Foods) !void {
+fn printFoods(allocator: std.mem.Allocator, root_dir: std.fs.Dir) !void {
     var stdout = std.fs.File.stdout().writer(&.{});
     var stdout_writer = &stdout.interface;
 
-    for (foods.map.map.keys(), foods.map.map.values(), 1..) |food_category_name, food_category_foods, count| {
-        try stdout_writer.print("{d}. {s}\n", .{ count, food_category_name });
+    var iter = root_dir.iterate();
 
-        for (food_category_foods.map.keys(), 1..) |food_name, food_category_food_count| {
-            try stdout_writer.print("{s}. {d}. {s}\n", .{ food_category_name, food_category_food_count, food_name });
+    var food_category_count: usize = 1;
+
+    while (try iter.next()) |category_dir_data| : (food_category_count += 1) {
+        if (category_dir_data.kind != .directory) continue;
+
+        try stdout_writer.print("{d}. {s}\n", .{ food_category_count, category_dir_data.name });
+
+        const category_dir = try root_dir.openDir(category_dir_data.name, .{ .iterate = true });
+
+        var category_dir_iter = category_dir.iterate();
+
+        var food_count: usize = 1;
+
+        while (try category_dir_iter.next()) |food_file_data| : (food_count += 1) {
+            const food_name = (try foods_mod.getFoodFromDescription(allocator, category_dir, food_file_data.name)).description;
+            defer allocator.free(food_name);
+
+            try stdout_writer.print("{s}. {d}. {s}\n", .{ category_dir_data.name, food_count, food_name });
         }
 
         try stdout_writer.print("\n", .{});
@@ -97,7 +116,7 @@ fn trimSpaces(input: []const u8) []const u8 {
 fn readStoredFoodBodyLine(
     allocator: std.mem.Allocator,
     reader: *std.Io.Reader,
-    foods: Foods,
+    root_dir: std.fs.Dir,
 ) !?Food {
     const line = try readUntilDelimiters(allocator, reader, &.{constants.STORED_FOOD_DELIMITER});
     defer allocator.free(line);
@@ -118,14 +137,15 @@ fn readStoredFoodBodyLine(
 
     if (split.peek() != null) return error.TooManyFoodFields;
 
-    const categoryFoods = foods.map.map.getPtr(foodCategory) orelse return error.InvalidFoodCategory;
+    const category_dir = try root_dir.openDir(foodCategory, .{});
 
-    const base_food = categoryFoods.map.get(foodDescription) orelse return error.InvalidFoodDescription;
+    const base_food = try foods_mod.getFoodFromDescription(allocator, category_dir, foodDescription);
+    defer base_food.deinit();
 
-    return base_food.for_mass(amount);
+    return base_food.food.for_mass(amount);
 }
 
-fn handleStoredFoods(allocator: std.mem.Allocator, fileName: []const u8, foods: Foods) !void {
+fn handleStoredFoods(allocator: std.mem.Allocator, fileName: []const u8, root_dir: std.fs.Dir) !void {
     var stdout = std.fs.File.stdout().writer(&.{});
 
     var finalFood = Food.init_empty(0);
@@ -137,7 +157,7 @@ fn handleStoredFoods(allocator: std.mem.Allocator, fileName: []const u8, foods: 
 
     const rdi = try getRDIFromFileReader(allocator, &file_reader.interface);
 
-    while (try readStoredFoodBodyLine(allocator, &file_reader.interface, foods)) |food| {
+    while (try readStoredFoodBodyLine(allocator, &file_reader.interface, root_dir)) |food| {
         const old_food = finalFood;
         finalFood = old_food.add(food);
     }
