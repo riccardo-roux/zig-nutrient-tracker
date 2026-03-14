@@ -1,6 +1,8 @@
 const std = @import("std");
 const SeekableReader = @import("foods/seekable_reader.zig");
 
+const MAX_FILE_NAME_LEN = 255;
+
 const BasicFoodDescription = struct {
     description: []const u8,
 };
@@ -20,7 +22,20 @@ pub fn stringToFileName(allocator: std.mem.Allocator, input: []const u8) ![]u8 {
         }
     }
 
-    return try chars.toOwnedSlice(allocator);
+    var final_value = try chars.toOwnedSlice(allocator);
+
+    if (final_value.len > MAX_FILE_NAME_LEN) {
+        var actual_file_name: [32]u8 = undefined;
+        std.crypto.hash.sha3.Sha3_256.hash(final_value, &actual_file_name, .{});
+
+        allocator.free(final_value);
+
+        const actual_file_name_hex = std.fmt.bytesToHex(&actual_file_name, .lower);
+
+        final_value = try allocator.dupe(u8, &actual_file_name_hex);
+    }
+
+    return final_value;
 }
 
 pub fn main() !void {
@@ -79,14 +94,33 @@ pub fn main() !void {
         defer chars.deinit(allocator);
 
         var open_brackets_count: usize = 0;
+        var escape_next_char: bool = false;
+        var is_in_string: bool = false;
 
         while (true) {
             const c = try reader.readByte();
             try chars.append(allocator, c);
-            switch (c) {
-                '{' => open_brackets_count += 1,
-                '}' => open_brackets_count -= 1,
-                else => {},
+
+            if (escape_next_char) {
+                escape_next_char = false;
+                continue;
+            } else {
+                if (c == '"') {
+                    is_in_string = !is_in_string;
+                    continue;
+                }
+                if (c == '\\') {
+                    escape_next_char = true;
+                    continue;
+                }
+            }
+
+            if (!is_in_string) {
+                switch (c) {
+                    '{' => open_brackets_count += 1,
+                    '}' => open_brackets_count -= 1,
+                    else => {},
+                }
             }
 
             if (open_brackets_count == 0) break;
@@ -94,6 +128,8 @@ pub fn main() !void {
 
         const raw_json_food = try chars.toOwnedSlice(allocator);
         defer allocator.free(raw_json_food);
+
+        std.debug.print("JSON:\n\n{s}\n\n", .{raw_json_food});
 
         const food_with_description: std.json.Parsed(BasicFoodDescription) = try std.json.parseFromSlice(BasicFoodDescription, allocator, raw_json_food, .{
             .ignore_unknown_fields = true,
