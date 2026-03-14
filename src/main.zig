@@ -1,7 +1,35 @@
 const std = @import("std");
-const foods_mod = @import("foods/foods.zig");
-const Foods = foods_mod.Foods;
 const Food = @import("food.zig");
+const foods = blk: {
+    const tmp_foods = @import("options").foods;
+
+    const CATEGORY_HASHMAP_KV = std.StaticStringMap(Food).KV;
+    const HASHMAP_KV = std.StaticStringMap(CATEGORY_HASHMAP_KV).KV;
+
+    const CATEGORY_HASHMAP = std.StaticStringMap(Food);
+    const HASHMAP = std.StaticStringMap(CATEGORY_HASHMAP);
+
+    var kv: []const HASHMAP.KV = &.{};
+
+    // var array_map = HASHMAP.initComptime();
+
+    for (tmp_foods.keys, tmp_foods.values) |food_category_name, category_foods| {
+        // // var category_array = std.json.ArrayHashMap(Food){};
+
+        // var category_kv: []const CATEGORY_HASHMAP.KV = &.{};
+
+        // for (category_foods.keys, category_foods.values) |food_name, food_data| {
+        //     category_kv = category_kv ++ &[_]CATEGORY_HASHMAP.KV{.{ .key = food_name, .value = food_data }};
+        // }
+
+        kv = kv ++ &[1]HASHMAP.KV{.{
+            .key = food_category_name,
+            .value = CATEGORY_HASHMAP.initComptime(category_foods),
+        }};
+    }
+
+    break :blk HASHMAP.initComptime(kv);
+};
 const RDI = @import("rdi.zig").RDI;
 const constants = @import("constants.zig");
 
@@ -17,22 +45,19 @@ pub fn main() !void {
 
     const allocator = GPA.allocator();
 
-    var foods = try foods_mod.getFoods(allocator);
-    defer foods.deinit();
-
     var args = try std.process.argsWithAllocator(allocator);
     defer args.deinit();
 
     _ = args.skip();
 
     if (args.next()) |fileName| {
-        try handleStoredFoods(allocator, &foods, fileName);
+        try handleStoredFoods(allocator, fileName);
     } else {
-        try printFoods(&foods);
+        try printFoods();
     }
 }
 
-fn printFoods(foods: *Foods) !void {
+fn printFoods() !void {
     var stdout = std.fs.File.stdout().writer(&.{});
     var stdout_writer = &stdout.interface;
 
@@ -97,7 +122,6 @@ fn trimSpaces(input: []const u8) []const u8 {
 fn readStoredFoodBodyLine(
     allocator: std.mem.Allocator,
     reader: *std.Io.Reader,
-    foods: *Foods,
 ) !?Food {
     const line = try readUntilDelimiters(allocator, reader, &.{constants.STORED_FOOD_DELIMITER});
     defer allocator.free(line);
@@ -125,7 +149,7 @@ fn readStoredFoodBodyLine(
     return base_food.for_mass(amount);
 }
 
-fn handleStoredFoods(allocator: std.mem.Allocator, foods: *Foods, fileName: []const u8) !void {
+fn handleStoredFoods(allocator: std.mem.Allocator, fileName: []const u8) !void {
     var stdout = std.fs.File.stdout().writer(&.{});
 
     var finalFood = Food.init_empty(0);
@@ -137,7 +161,7 @@ fn handleStoredFoods(allocator: std.mem.Allocator, foods: *Foods, fileName: []co
 
     const rdi = try getRDIFromFileReader(allocator, &file_reader.interface);
 
-    while (try readStoredFoodBodyLine(allocator, &file_reader.interface, foods)) |food| {
+    while (try readStoredFoodBodyLine(allocator, &file_reader.interface)) |food| {
         const old_food = finalFood;
         finalFood = old_food.add(food);
     }
