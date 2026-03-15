@@ -47,25 +47,21 @@ fn printFoods(allocator: std.mem.Allocator, root_dir: std.fs.Dir) !void {
     while (try iter.next()) |category_dir_data| : (food_category_count += 1) {
         if (category_dir_data.kind != .directory) continue;
 
-        try stdout_writer.print("{d}. {s}\n", .{ food_category_count, category_dir_data.name });
-
-        const category_dir = try root_dir.openDir(category_dir_data.name, .{ .iterate = true });
+        const category_dir = try root_dir.openDir(trimSpaces(category_dir_data.name), .{ .iterate = true });
 
         var category_dir_iter = category_dir.iterate();
 
         var food_count: usize = 1;
 
         while (try category_dir_iter.next()) |food_file_data| : (food_count += 1) {
+            if (food_file_data.kind != .file) continue;
+
             const food_name = (try foods_mod.getFoodFromDescription(allocator, category_dir, food_file_data.name)).description;
             defer allocator.free(food_name);
 
-            try stdout_writer.print("{s}. {d}. {s}\n", .{ category_dir_data.name, food_count, food_name });
+            try stdout_writer.print("{d}. {s}. {d}. {s}\n", .{ food_category_count, category_dir_data.name, food_count, food_name });
         }
-
-        try stdout_writer.print("\n", .{});
     }
-
-    try stdout_writer.print("\n\n", .{});
 }
 
 ///Read until any of the delimiters is reached (consumes the delimiter but do not return it)

@@ -38,9 +38,9 @@ pub const JSONFoodStructure = struct {
     // foodAttributes: std.ArrayList(void),
     // nutrientConversionFactors: std.ArrayList(void),
     dataType: []const u8,
-    foodCategory: struct {
+    foodCategory: ?struct {
         description: []const u8,
-    },
+    } = null,
     // foodPortions: undefined,
     publicationDate: []const u8,
     // inputFoods: std.ArrayList(void),

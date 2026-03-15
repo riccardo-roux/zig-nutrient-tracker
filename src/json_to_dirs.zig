@@ -13,7 +13,7 @@ pub fn stringToFileName(allocator: std.mem.Allocator, input: []const u8) ![]u8 {
 
     for (input) |c| {
         switch (c) {
-            'a'...'z', 'A'...'Z', '-', ',' => try chars.append(allocator, c),
+            'a'...'z', 'A'...'Z', '-', ',', '0'...'9' => try chars.append(allocator, c),
             else => {
                 if (chars.getLastOrNull() orelse ' ' == '_') continue; //if the last one was also an unknown character, do not append a new _
 
