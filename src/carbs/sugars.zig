@@ -1,8 +1,10 @@
 const Interval = @import("../interval.zig");
 
+const std = @import("std");
+
 const Self = @This();
 
-total: ?Interval = null,
+@"Total Sugars": ?Interval = null,
 fructose: ?Interval = null,
 galactose: ?Interval = null,
 glucose: ?Interval = null,
@@ -12,7 +14,7 @@ sucrose: ?Interval = null,
 
 pub fn add(a: Self, b: Self) Self {
     return .{
-        .total = Interval.add(a.total, b.total),
+        .@"Total Sugars" = Interval.add(a.@"Total Sugars", b.@"Total Sugars"),
         .fructose = Interval.add(a.fructose, b.fructose),
         .galactose = Interval.add(a.galactose, b.galactose),
         .glucose = Interval.add(a.glucose, b.glucose),
@@ -24,7 +26,7 @@ pub fn add(a: Self, b: Self) Self {
 
 pub fn times_scalar(a: Self, coef: f64) Self {
     return .{
-        .total = Interval.times_scalar(a.total, coef),
+        .@"Total Sugars" = Interval.times_scalar(a.@"Total Sugars", coef),
         .fructose = Interval.times_scalar(a.fructose, coef),
         .galactose = Interval.times_scalar(a.galactose, coef),
         .glucose = Interval.times_scalar(a.glucose, coef),
@@ -32,4 +34,12 @@ pub fn times_scalar(a: Self, coef: f64) Self {
         .maltose = Interval.times_scalar(a.maltose, coef),
         .sucrose = Interval.times_scalar(a.sucrose, coef),
     };
+}
+
+pub fn compareToRDIAndTUL(self: Self, rdiAndTul: Self, writer: *std.Io.Writer) !void {
+    inline for (std.meta.fields(Self)) |field| {
+        const casted: std.builtin.Type.StructField = field;
+
+        try Interval.printWithRDIAndTUL(@field(self, casted.name), casted.name, "g", writer, @field(rdiAndTul, casted.name), true);
+    }
 }

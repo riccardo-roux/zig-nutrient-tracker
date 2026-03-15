@@ -75,7 +75,10 @@ pub fn getFoodFromSlice(allocator: std.mem.Allocator, slice: []const u8) !FoodWi
         const value =
             if (nutrient.min != null and nutrient.max != null) Interval{ .min = nutrient.min.?, .max = nutrient.max.? } else if (nutrient.median) |median| Interval.exact(median) else if (nutrient.amount) |amount| Interval.exact(amount) else continue;
 
-        const nutrient_name = NutrientEnum.parse(nutrient.nutrient.name) orelse continue; //skip nutrient
+        const nutrient_name = NutrientEnum.parse(nutrient.nutrient.name) orelse {
+            std.debug.print("Skipping unknown nutrient `{s}`\n", .{nutrient.nutrient.name});
+            continue;
+        }; //skip nutrient
         const nutrient_unit = Unit.parse(nutrient.nutrient.unitName) orelse continue; //skip unknown unit (IU, kJ, sp gr)
 
         const high_level_nutrient = Nutrient{ .name = nutrient_name, .unit = nutrient_unit };

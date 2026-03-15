@@ -1,6 +1,8 @@
 const Interval = @import("../interval.zig");
 const Iron = @import("iron.zig");
 
+const std = @import("std");
+
 const Self = @This();
 
 calcium: ?Interval = null,
@@ -48,4 +50,19 @@ pub fn times_scalar(a: Self, coef: f64) Self {
         .sodium = Interval.times_scalar(a.sodium, coef),
         .zinc = Interval.times_scalar(a.zinc, coef),
     };
+}
+
+pub fn compareToRDIAndTUL(self: Self, rdiAndTul: Self, writer: *std.Io.Writer) !void {
+    try Interval.printWithRDIAndTUL(self.calcium, "Calcium", "g", writer, rdiAndTul.calcium, true);
+    try Interval.printWithRDIAndTUL(self.chromium, "Chromium", "g", writer, rdiAndTul.chromium, true);
+    try Interval.printWithRDIAndTUL(self.copper, "Copper", "g", writer, rdiAndTul.copper, true);
+    try self.iron.compareToRDIAndTUL(rdiAndTul.iron, writer);
+    try Interval.printWithRDIAndTUL(self.iodine, "Iodine", "g", writer, rdiAndTul.iodine, true);
+    try Interval.printWithRDIAndTUL(self.magnesium, "Magnesium", "g", writer, rdiAndTul.magnesium, true);
+    try Interval.printWithRDIAndTUL(self.manganese, "Manganese", "g", writer, rdiAndTul.manganese, true);
+    try Interval.printWithRDIAndTUL(self.phosphorus, "Phosphorus", "g", writer, rdiAndTul.phosphorus, true);
+    try Interval.printWithRDIAndTUL(self.potassium, "Potassium", "g", writer, rdiAndTul.potassium, true);
+    try Interval.printWithRDIAndTUL(self.selenium, "Selenium", "g", writer, rdiAndTul.selenium, true);
+    try Interval.printWithRDIAndTUL(self.sodium, "Sodium", "g", writer, rdiAndTul.sodium, true);
+    try Interval.printWithRDIAndTUL(self.zinc, "Zinc", "g", writer, rdiAndTul.zinc, true);
 }

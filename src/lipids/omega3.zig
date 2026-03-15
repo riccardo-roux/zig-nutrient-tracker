@@ -1,5 +1,7 @@
 const Interval = @import("../interval.zig");
 
+const std = @import("std");
+
 const Self = @This();
 
 EPA: ?Interval = null,
@@ -19,8 +21,12 @@ pub fn getEPAEquivalent(self: Self, isMale: ?bool) ?Interval {
     return addALAToEPA(addDPAToEPA(self.EPA, self.DPA), self.ALA, isMale);
 }
 
-pub fn getDHAEquivalent(self: Self, isMale: ?bool) ?Interval {
-    return addALAToDHA(addDPAToDHA(self.DHA, self.DPA), self.ALA, isMale);
+pub fn getDHAEquivalent(self: Self) ?Interval {
+    return addALAToDHA(addDPAToDHA(self.DHA, self.DPA), self.ALA);
+}
+
+pub fn getFullEPADHAEquivalent(self: Self, isMale: ?bool) ?Interval {
+    return Interval.add(self.getEPAEquivalent(isMale), self.getDHAEquivalent());
 }
 
 fn addALAToEPA(baseEPA: ?Interval, ALA: ?Interval, isMale: ?bool) ?Interval {
@@ -72,4 +78,17 @@ pub fn times_scalar(a: Self, coef: f64) Self {
         .DPA = Interval.times_scalar(a.DPA, coef),
         .ALA = Interval.times_scalar(a.ALA, coef),
     };
+}
+
+pub fn compareToRDIAndTUL(self: Self, rdiAndTul: Self, writer: *std.Io.Writer, isMale: ?bool) !void {
+    inline for (std.meta.fields(Self)) |field| {
+        const casted: std.builtin.Type.StructField = field;
+
+        try Interval.printWithRDIAndTUL(@field(self, casted.name), casted.name, "g", writer, @field(rdiAndTul, casted.name), true);
+    }
+
+    try Interval.print(self.getEPAEquivalent(isMale), "EPA equivalent", "g", writer, true);
+    try Interval.print(self.getDHAEquivalent(), "DHA equivalent", "g", writer, true);
+
+    try Interval.printWithRDIAndTUL(self.getFullEPADHAEquivalent(isMale), "EPA+DHA equivalent", "g", writer, rdiAndTul.getFullEPADHAEquivalent(isMale), true);
 }

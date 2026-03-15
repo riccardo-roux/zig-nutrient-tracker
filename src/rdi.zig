@@ -80,7 +80,7 @@ pub const RDI = struct {
                 .b2 = RDIs.B2.getInterval(self.age, self.genderData),
                 .b3 = RDIs.B3.getInterval(self.age, self.genderData),
                 .b6 = RDIs.B6.getInterval(self.age, self.genderData),
-                .folate = RDIs.FOLATE.getInterval(self.age, self.genderData),
+                .b9 = RDIs.FOLATE.getInterval(self.age, self.genderData),
                 .b12 = RDIs.B12.getInterval(self.age, self.genderData),
                 .b5 = RDIs.B5.getInterval(self.age, self.genderData),
                 .b7 = RDIs.B7.getInterval(self.age, self.genderData),
@@ -103,11 +103,14 @@ pub const RDI = struct {
                 .sugars = Sugars{},
             },
             .lipids = Lipids{
-                .omega3 = Omega3{},
+                .omega3 = Omega3{
+                    .EPA = Interval{ .min = 0.250, .max = std.math.inf(f64) },
+                    .DHA = Interval{ .min = 0.250, .max = std.math.inf(f64) },
+                },
                 //TODO total
             },
             .proteins = Proteins{
-                .total = if (self.weight == null)
+                .@"Total proteins" = if (self.weight == null)
                     null
                 else
                     Interval{

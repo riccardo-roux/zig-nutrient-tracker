@@ -96,46 +96,20 @@ pub fn addArray(values: []const Self) Self {
     return base_value;
 }
 
-pub fn compareToRDIAndTUL(self: anytype, rdiAndTul: anytype, writer: *std.Io.Writer) !void {
-    if (@TypeOf(self) != @TypeOf(rdiAndTul)) @compileError("Expected same types, got " ++ @typeName(@TypeOf(self)) ++ " and " ++ @typeName(@TypeOf(rdiAndTul)));
-
-    inline for (std.meta.fields(@TypeOf(self))) |field| {
-        const field_casted: std.builtin.Type.StructField = field;
-
-        const actual_field = @field(self, field_casted.name);
-
-        switch (field_casted.type) {
-            f64 => try writer.print("Mass : {d:.2} g\n", .{actual_field}),
-            ?f32 => continue,
-            ?Interval => outer_blk: {
-                blk: {
-                    const actual_field_casted: Interval = actual_field orelse break :outer_blk;
-                    const unit = if (std.mem.eql(u8, field_casted.name, "price")) "€" else if (std.mem.eql(u8, field_casted.name, "energy")) "kcal" else "g";
-
-                    try actual_field_casted.print(field_casted.name, unit, writer);
-
-                    const rdi_value: Interval = @field(rdiAndTul, field_casted.name) orelse break :blk; //still print \n
-
-                    if (rdi_value.min > 0) {
-                        const rdi_percentage = Interval.times_scalar(actual_field_casted, 100.0 / rdi_value.min).?;
-
-                        try rdi_percentage.print("", "% of the RDI", writer);
-                    }
-
-                    if (rdi_value.max < std.math.inf(f64)) {
-                        const rdi_percentage = Interval.times_scalar(actual_field_casted, 100.0 / rdi_value.max).?;
-
-                        try rdi_percentage.print("", "% of the TUL", writer);
-                    }
-                }
-
-                try writer.print("\n", .{});
-            },
-            inline else => {
-                try compareToRDIAndTUL(actual_field, @field(rdiAndTul, field_casted.name), writer);
-            },
-        }
-    }
+pub fn compareToRDIAndTUL(self: Self, rdiAndTul: Self, writer: *std.Io.Writer, isMale: ?bool) !void {
+    try writer.print("Mass : {d:.2} g\n", .{self.mass});
+    try Interval.printWithRDIAndTUL(self.price, "Price", "€", writer, rdiAndTul.price, true);
+    try Interval.printWithRDIAndTUL(self.water, "Water", "g", writer, rdiAndTul.water, true);
+    try Interval.printWithRDIAndTUL(self.energy, "Energy", "kcal", writer, rdiAndTul.energy, true);
+    try Interval.printWithRDIAndTUL(self.salt, "Salt", "g", writer, rdiAndTul.salt, true);
+    try Interval.printWithRDIAndTUL(self.choline, "Choline", "g", writer, rdiAndTul.choline, true);
+    try Interval.printWithRDIAndTUL(self.creatine, "Creatine", "g", writer, rdiAndTul.creatine, true);
+    try self.toxins.compareToRDIAndTUL(rdiAndTul.toxins, writer);
+    try self.vitamins.compareToRDIAndTUL(rdiAndTul.vitamins, writer);
+    try self.minerals.compareToRDIAndTUL(rdiAndTul.minerals, writer);
+    try self.carbs.compareToRDIAndTUL(rdiAndTul.carbs, writer);
+    try self.lipids.compareToRDIAndTUL(rdiAndTul.lipids, writer, isMale);
+    try self.proteins.compareToRDIAndTUL(rdiAndTul.proteins, writer);
 }
 
 test compareToRDIAndTUL {

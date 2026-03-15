@@ -158,5 +158,5 @@ fn handleStoredFoods(allocator: std.mem.Allocator, fileName: []const u8, root_di
         finalFood = old_food.add(food);
     }
 
-    try Food.compareToRDIAndTUL(finalFood, rdi.getRDI(), &stdout.interface);
+    try Food.compareToRDIAndTUL(finalFood, rdi.getRDI(), &stdout.interface, rdi.genderData == .male);
 }

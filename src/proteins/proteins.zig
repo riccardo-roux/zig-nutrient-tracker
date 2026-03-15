@@ -1,8 +1,10 @@
 const Interval = @import("../interval.zig");
 
+const std = @import("std");
+
 const Self = @This();
 
-total: ?Interval = null,
+@"Total proteins": ?Interval = null,
 
 cystine: ?Interval = null,
 histidine: ?Interval = null,
@@ -18,7 +20,7 @@ valine: ?Interval = null,
 
 pub fn add(a: Self, b: Self) Self {
     return .{
-        .total = Interval.add(a.total, b.total),
+        .@"Total proteins" = Interval.add(a.@"Total proteins", b.@"Total proteins"),
         .cystine = Interval.add(a.cystine, b.cystine),
         .histidine = Interval.add(a.histidine, b.histidine),
         .isoleucine = Interval.add(a.isoleucine, b.isoleucine),
@@ -35,7 +37,7 @@ pub fn add(a: Self, b: Self) Self {
 
 pub fn times_scalar(a: Self, coef: f64) Self {
     return .{
-        .total = Interval.times_scalar(a.total, coef),
+        .@"Total proteins" = Interval.times_scalar(a.@"Total proteins", coef),
         .cystine = Interval.times_scalar(a.cystine, coef),
         .histidine = Interval.times_scalar(a.histidine, coef),
         .isoleucine = Interval.times_scalar(a.isoleucine, coef),
@@ -48,4 +50,12 @@ pub fn times_scalar(a: Self, coef: f64) Self {
         .tyrosine = Interval.times_scalar(a.tyrosine, coef),
         .valine = Interval.times_scalar(a.valine, coef),
     };
+}
+
+pub fn compareToRDIAndTUL(self: Self, rdiAndTul: Self, writer: *std.Io.Writer) !void {
+    inline for (std.meta.fields(Self)) |field| {
+        const casted: std.builtin.Type.StructField = field;
+
+        try Interval.printWithRDIAndTUL(@field(self, casted.name), casted.name, "g", writer, @field(rdiAndTul, casted.name), true);
+    }
 }

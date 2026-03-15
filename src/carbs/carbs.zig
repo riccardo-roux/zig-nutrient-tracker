@@ -1,6 +1,8 @@
 const Interval = @import("../interval.zig");
 const Sugars = @import("sugars.zig");
 
+const std = @import("std");
+
 const Self = @This();
 
 fiber: ?Interval = null,
@@ -24,4 +26,11 @@ pub fn times_scalar(a: Self, coef: f64) Self {
         .net = Interval.times_scalar(a.net, coef),
         .sugars = a.sugars.times_scalar(coef),
     };
+}
+
+pub fn compareToRDIAndTUL(self: Self, rdiAndTul: Self, writer: *std.Io.Writer) !void {
+    try Interval.printWithRDIAndTUL(self.fiber, "Fiber", "g", writer, rdiAndTul.fiber, true);
+    try Interval.printWithRDIAndTUL(self.starch, "Starch", "g", writer, rdiAndTul.starch, true);
+    try Interval.printWithRDIAndTUL(self.net, "Net carbs", "g", writer, rdiAndTul.net, true);
+    try self.sugars.compareToRDIAndTUL(rdiAndTul.sugars, writer);
 }
